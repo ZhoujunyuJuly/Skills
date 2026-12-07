@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CatalogHubPublishPayload",
+  "description": "Standard JSON payload accepted by POST /api/publish on the Catalog Hub hosting server.",
+  "type": "object",
+  "required": ["site", "items"],
+  "properties": {
+    "site": {
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "maxLength": 40, "description": "店铺名称" },
+        "brandBadge": { "type": "string", "maxLength": 2, "description": "左上角徽标单字" },
+        "subtitle": { "type": "string", "maxLength": 40, "description": "店铺副标题" },
+        "eyebrow": { "type": "string", "maxLength": 40, "description": "顶部小标语" },
+        "headline": { "type": "string", "maxLength": 40, "description": "首屏大标题" },
+        "ruleLine": { "type": "string", "maxLength": 60, "description": "起拿/发货规则一行简介" },
+        "pricingNoticeTitle": { "type": "string", "maxLength": 20 },
+        "pricingNotice": { "type": "string", "maxLength": 300 },
+        "pricingNoticeFoot": { "type": "string", "maxLength": 80 },
+        "footerNote": { "type": "string", "maxLength": 120 },
+        "templateId": {
+          "type": "string",
+          "enum": ["atelier-serif", "flagship-noir", "pure-gallery", "obsidian-drop", "soft-lookbook", "editorial-select", "classic-wholesale", "gallery-blindbox"],
+          "default": "atelier-serif"
+        },
+        "paymentMode": {
+          "type": "string",
+          "enum": ["wechat-inquiry", "external-link", "payment-qr"],
+          "default": "wechat-inquiry"
+        },
+        "wechatId": { "type": "string", "maxLength": 60 },
+        "paymentUrl": { "type": "string", "maxLength": 300 },
+        "accessPassword": { "type": "string", "maxLength": 32, "description": "整页访问口令（留空则不加密）" },
+        "accessHint": { "type": "string", "maxLength": 80 },
+        "vipPricePassword": { "type": "string", "maxLength": 32, "description": "VIP批发底价口令（留空则公开展示拿货价）" }
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "id": { "type": "string" },
+          "order": { "type": "integer" },
+          "sku": { "type": "string" },
+          "name": { "type": "string" },
+          "ip": { "type": "string" },
+          "category": { "type": "string" },
+          "spec": { "type": "string" },
+          "imageUrl": { "type": "string" },
+          "wholesalePrice": { "type": ["number", "null"] },
+          "marketPrice": { "type": ["number", "null"] },
+          "discountLabel": { "type": "string" },
+          "stock": { "type": "integer", "minimum": 0 },
+          "minOrder": { "type": "integer", "minimum": 1 },
+          "step": { "type": "integer", "minimum": 1 },
+          "isTailLot": { "type": "boolean" },
+          "note": { "type": "string" },
+          "extraAttrs": { "type": "object" }
+        }
+      }
+    }
+  }
+}
