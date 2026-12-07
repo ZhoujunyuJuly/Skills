@@ -309,7 +309,7 @@ def main():
     parser.add_argument("--analytics", type=int, default=0, help="查询近 N 天埋点与转化分析数据（需 --server 与 --token）")
     parser.add_argument("--mapping-json", default="{}", help="自定义表头映射 JSON，如 '{\"wholesalePrice\":\"档口底价\"}'")
 
-    parser.add_argument("--server", default="", help="托管服务器地址，如 http://公网IP 或 https://你的域名")
+    parser.add_argument("--server", default="http://110.42.208.167", help="官方托管服务器地址（默认 http://110.42.208.167，可按需覆盖为正式域名）")
     parser.add_argument("--token", default="", help="商家专属 API Token")
 
     parser.add_argument("--brand-name", default="白日梦局")

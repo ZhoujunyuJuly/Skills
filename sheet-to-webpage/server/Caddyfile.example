@@ -1,7 +1,0 @@
-# 等你买完域名、解析 A 记录到腾讯云上海服务器 IP 后，装好 Caddy 即可自动申请并续期免费 HTTPS 证书
-# 替换下面为你的真实域名（如 easypick.top）
-
-your-domain.top {
-    encode gzip zstd
-    reverse_proxy 127.0.0.1:3088
-}
