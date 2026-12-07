@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>正在打开选货志…</title>
+  <link rel="stylesheet" href="/assets/editorial.css" />
+</head>
+<body>
+  <!-- Loading -->
+  <div id="loadingView" class="screen-center">
+    <div class="ed-loader"></div>
+    <p class="mono-caption">LOADING ARCHIVE…</p>
+  </div>
+
+  <!-- Error / Expired -->
+  <div id="errorView" class="screen-center hidden">
+    <div class="gate-box">
+      <div class="seal-mark" id="errorSeal">止</div>
+      <h2 id="errorTitle">暂时无法打开</h2>
+      <p id="errorDesc" class="sub-copy"></p>
+    </div>
+  </div>
+
+  <!-- Access Password Gate -->
+  <div id="passwordView" class="screen-center hidden">
+    <div class="gate-box">
+      <div class="seal-mark" id="gateBadge">梦</div>
+      <p class="mono-caption">PRIVATE CATALOG</p>
+      <h2 id="gateBrandName">私密选货志</h2>
+      <p id="gateHint" class="sub-copy">本货盘仅向合作客户开放，请输入查看口令</p>
+      <form id="accessUnlockForm" class="gate-form">
+        <input id="accessPasswordInput" type="password" placeholder="输入访问口令" autocomplete="off" required />
+        <button type="submit" class="ink-btn full">验证并进入</button>
+      </form>
+      <p id="accessErrorMsg" class="err-line hidden"></p>
+    </div>
+  </div>
+
+  <!-- Main Editorial Storefront -->
+  <div id="app" class="hidden">
+    <!-- Minimalist Masthead -->
+    <header class="masthead">
+      <div class="masthead-inner">
+        <div class="masthead-left">
+          <span class="seal-mark small" id="brandBadge">梦</span>
+          <div class="masthead-brand">
+            <span class="brand-title" id="brandName">白日梦局</span>
+            <span class="brand-issue" id="brandSub">ARCHIVE · VOL.12</span>
+          </div>
+        </div>
+        <div class="masthead-right">
+          <button id="toggleSearchBtn" class="icon-text-btn" aria-label="搜索">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.4" y2="16.4"/></svg>
+            <span class="hide-xs">搜索</span>
+          </button>
+          <button id="shareBtn" class="icon-text-btn">分享</button>
+          <button id="headerCartBtn" class="header-bag-btn">
+            <span>要货单</span>
+            <span class="bag-num" id="headerBagNum">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Expandable Minimal Search Strip -->
+      <div id="searchDrawer" class="search-strip hidden">
+        <div class="search-strip-inner">
+          <input id="searchInput" type="search" placeholder="输入商品名称、系列 IP 或款号搜索…" />
+          <button id="clearSearchBtn" class="text-btn hidden">清空</button>
+          <button id="closeSearchBtn" class="text-btn">收起</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-wrap">
+      <!-- Editorial Intro -->
+      <section class="intro-block">
+        <div class="intro-top">
+          <div>
+            <p class="mono-eyebrow" id="heroEyebrow">DAYDREAM ARCHIVE · SHANGHAI STOCK</p>
+            <h1 class="editorial-h1" id="heroHeadline">挑好盲盒，微信核价。</h1>
+          </div>
+          <div class="intro-meta">
+            <div class="live-status"><span class="live-dot"></span><span id="updatedAtText">现货更新</span></div>
+            <div class="sku-stat"><strong id="heroCountNum">0</strong> 款在库现货</div>
+          </div>
+        </div>
+
+        <!-- 3-Column Hairline Rule Strip (Replaces generic SaaS alert box) -->
+        <div class="rule-grid" id="ruleGrid">
+          <div class="rule-cell">
+            <span class="rule-idx">01 / 起拿说明</span>
+            <p id="ruleLineText"></p>
+          </div>
+          <div class="rule-cell">
+            <span class="rule-idx">02 / 核价机制</span>
+            <p id="noticeBodyText"></p>
+          </div>
+          <div class="rule-cell">
+            <span class="rule-idx">03 / 发货与售后</span>
+            <p id="noticeFootText"></p>
+          </div>
+        </div>
+
+        <!-- Optional VIP Price Lock Strip -->
+        <div id="vipLockBar" class="vip-strip hidden">
+          <div>
+            <span class="vip-dot-label">VIP 底价已隐藏</span>
+            <span class="vip-desc">当前仅展示市场零售参考价，合作代理输入口令查看拿货底价</span>
+          </div>
+          <button id="openVipModalBtn" class="ink-btn small">输入口令</button>
+        </div>
+      </section>
+
+      <!-- Featured Lookbook Shelf (本周主推) -->
+      <section id="featuredSection" class="featured-section hidden">
+        <div class="section-bar">
+          <div class="section-label">
+            <span class="mono-tag">FEATURED DROPS</span>
+            <h2>本周主推 · 热门端盒</h2>
+          </div>
+          <span class="scroll-hint">左右滑动浏览 →</span>
+        </div>
+        <div id="featuredTrack" class="featured-track"></div>
+      </section>
+
+      <!-- Filter & Archive Catalog -->
+      <section class="archive-section">
+        <div class="section-bar sticky-head">
+          <div class="section-label">
+            <span class="mono-tag">FULL CATALOG</span>
+            <h2>全部现货图鉴</h2>
+            <span class="count-inline" id="filteredCountText"></span>
+          </div>
+          <button id="sortToggleBtn" class="sort-toggle">表内默认顺序 ↕</button>
+        </div>
+
+        <!-- Horizontal Category Rail -->
+        <div id="catRail" class="chip-rail"></div>
+
+        <!-- Secondary IP Chips (clean minimalist text filter) -->
+        <div id="ipRail" class="sub-rail"></div>
+
+        <!-- Clean Hairline Editorial Grid -->
+        <div id="productGrid" class="editorial-grid"></div>
+
+        <div id="emptyState" class="empty-box hidden">
+          未找到符合条件的款式，试试切换分类或清空搜索词。
+        </div>
+
+        <div id="loadMoreWrap" class="load-more-box hidden">
+          <button id="loadMoreBtn" class="ghost-btn"></button>
+        </div>
+      </section>
+
+      <!-- Clean Print-style Footer -->
+      <footer class="ed-footer">
+        <p id="footerNote"></p>
+        <p class="footer-sign">
+          <span id="footerBrandName"></span>
+          <span id="watermarkText" class="hidden"> · POWERED BY CATALOG HUB</span>
+        </p>
+      </footer>
+    </main>
+
+    <!-- Floating Minimalist Ink Capsule Dock -->
+    <div class="floating-dock-wrap">
+      <div class="floating-dock" id="floatingDock">
+        <div class="dock-left" id="dockTrigger">
+          <span class="dock-badge" id="dockSkuBadge">0</span>
+          <div class="dock-text">
+            <div class="dock-line1">已选 <strong id="dockQty">0</strong> 件</div>
+            <div class="dock-line2">参考小计 <span id="dockSubtotal">¥0.00</span></div>
+          </div>
+        </div>
+        <button id="openCartBtn" class="dock-cta">查看要货单 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Detail Modal -->
+  <div id="detailModal" class="sheet-backdrop hidden">
+    <div class="sheet-panel detail-sheet">
+      <button class="sheet-close" data-close="detailModal">×</button>
+      <div id="detailBody"></div>
+    </div>
+  </div>
+
+  <!-- Receipt-style Order List Drawer -->
+  <div id="cartModal" class="sheet-backdrop hidden">
+    <div class="sheet-panel cart-sheet">
+      <div class="sheet-top">
+        <div>
+          <p class="mono-caption" style="margin:0 0 2px;">ORDER LIST / 要货清单</p>
+          <h3 style="margin:0;">核对选品并发送微信核价</h3>
+        </div>
+        <button class="sheet-close static" data-close="cartModal">×</button>
+      </div>
+
+      <div id="cartItemsList" class="receipt-list"></div>
+
+      <div class="receipt-footer">
+        <div class="receipt-summary">
+          <div>
+            <span class="receipt-label">参考总计</span>
+            <strong class="receipt-total" id="drawerTotal">¥0.00</strong>
+          </div>
+          <button id="clearCartBtn" class="text-btn muted">清空全部</button>
+        </div>
+        <div id="paymentActionBox" class="receipt-actions"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share Modal -->
+  <div id="shareModal" class="sheet-backdrop hidden">
+    <div class="sheet-panel compact-sheet">
+      <div class="sheet-top">
+        <div>
+          <p class="mono-caption" style="margin:0 0 2px;">SHARE LINK</p>
+          <h3 style="margin:0;">分享本选货志</h3>
+        </div>
+        <button class="sheet-close static" data-close="shareModal">×</button>
+      </div>
+      <p class="sub-copy" style="margin:10px 0;">复制下方专属网址发给客户或微信群，表格同步更新后链接保持不变。</p>
+      <div class="copy-strip">
+        <input id="shareUrlInput" type="text" readonly />
+        <button id="copyShareUrlBtn" class="ink-btn small">复制</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIP Unlock Modal -->
+  <div id="vipModal" class="sheet-backdrop hidden">
+    <div class="sheet-panel compact-sheet">
+      <div class="sheet-top">
+        <h3 style="margin:0;">输入代理口令解锁底价</h3>
+        <button class="sheet-close static" data-close="vipModal">×</button>
+      </div>
+      <form id="vipUnlockForm" class="gate-form" style="margin-top:14px;">
+        <input id="vipPasswordInput" type="password" placeholder="输入 VIP 代理口令" autocomplete="off" required />
+        <button type="submit" class="ink-btn full">确认解锁</button>
+      </form>
+      <p id="vipErrorMsg" class="err-line hidden"></p>
+    </div>
+  </div>
+
+  <div id="toast" class="ed-toast hidden"></div>
+
+  <script src="/assets/editorial.js"></script>
+</body>
+</html>

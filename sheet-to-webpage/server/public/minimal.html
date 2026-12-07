@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>加载中…</title>
+  <link rel="stylesheet" href="/assets/__VARIANT_CSS__" />
+</head>
+<body data-variant="__VARIANT_ID__">
+  <!-- Loading -->
+  <div id="loadingView" class="center-screen">
+    <div class="dot-pulse"></div>
+  </div>
+
+  <!-- Error -->
+  <div id="errorView" class="center-screen hidden">
+    <div class="gate-wrap">
+      <h2 id="errorTitle"></h2>
+      <p id="errorDesc"></p>
+    </div>
+  </div>
+
+  <!-- Password Gate -->
+  <div id="passwordView" class="center-screen hidden">
+    <div class="gate-wrap">
+      <h2 id="gateBrandName"></h2>
+      <p id="gateHint"></p>
+      <form id="accessUnlockForm" class="gate-form">
+        <input id="accessPasswordInput" type="password" placeholder="输入访问口令" autocomplete="off" required />
+        <button type="submit" class="primary-action">进入</button>
+      </form>
+      <p id="accessErrorMsg" class="err-msg hidden"></p>
+    </div>
+  </div>
+
+  <!-- Storefront -->
+  <div id="app" class="hidden">
+    <!-- Minimal Header -->
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <div class="nav-brand">
+          <span id="brandName"></span>
+          <span id="totalCount" class="nav-count"></span>
+        </div>
+        <div class="nav-actions">
+          <button id="vipTriggerBtn" class="nav-link accent hidden">底价口令</button>
+          <button id="rulesBtn" class="nav-link">说明</button>
+          <button id="searchToggleBtn" class="nav-link" aria-label="搜索">搜索</button>
+          <button id="shareBtn" class="nav-link">分享</button>
+          <button id="openBagBtn" class="nav-bag">清单 <span id="bagCount">0</span></button>
+        </div>
+      </div>
+
+      <!-- Quiet Collapsible Search -->
+      <div id="searchBar" class="search-bar hidden">
+        <div class="search-bar-inner">
+          <input id="searchInput" type="search" placeholder="搜索名称、系列或款号" />
+        </div>
+      </div>
+    </header>
+
+    <main class="stage">
+      <!-- Single Quiet Category Line -->
+      <nav id="catNav" class="cat-nav" aria-label="商品分类"></nav>
+
+      <!-- Clean Photo Grid -->
+      <section id="productGrid" class="p-grid"></section>
+      <div id="emptyState" class="empty-inline hidden">暂无匹配款式</div>
+
+      <!-- Quiet Preview Switcher (for comparing all 3 minimalist designs live) -->
+      <div class="preview-switcher" aria-label="模板风格切换">
+        <a href="?template=pure-gallery" data-switch="gallery">版1 · 白墙画廊</a>
+        <a href="?template=obsidian-drop" data-switch="obsidian">版2 · 暗夜展柜</a>
+        <a href="?template=soft-lookbook" data-switch="lookbook">版3 · 奶油买手</a>
+      </div>
+    </main>
+
+    <!-- Floating Minimalist Bag Pill (only visible when items are selected) -->
+    <div id="floatingDock" class="dock-wrap hidden">
+      <div class="dock-pill">
+        <span id="dockSummary" class="dock-summary"></span>
+        <button id="dockOpenBtn" class="dock-btn">查看清单</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Modal (tucks all boilerplate rules out of the main visual page) -->
+  <div id="rulesModal" class="modal-bg hidden">
+    <div class="modal-box compact">
+      <div class="modal-top">
+        <h3>选货与核价说明</h3>
+        <button class="close-x" data-close="rulesModal">×</button>
+      </div>
+      <div class="rules-list">
+        <div class="rule-item">
+          <label>起拿规则</label>
+          <p id="ruleLineVal"></p>
+        </div>
+        <div class="rule-item">
+          <label>价格说明</label>
+          <p id="pricingNoticeVal"></p>
+        </div>
+        <div class="rule-item">
+          <label>发货售后</label>
+          <p id="pricingFootVal"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Detail Modal -->
+  <div id="detailModal" class="modal-bg hidden">
+    <div class="modal-box detail-box">
+      <button class="close-x float" data-close="detailModal">×</button>
+      <div id="detailBody"></div>
+    </div>
+  </div>
+
+  <!-- Order List Modal -->
+  <div id="cartModal" class="modal-bg hidden">
+    <div class="modal-box cart-box">
+      <div class="modal-top">
+        <h3>要货清单</h3>
+        <button class="close-x" data-close="cartModal">×</button>
+      </div>
+      <div id="cartItemsList" class="cart-list"></div>
+      <div class="cart-foot">
+        <div class="cart-total-row">
+          <span>参考总计 <strong id="drawerTotal">¥0</strong></span>
+          <button id="clearCartBtn" class="nav-link muted">清空</button>
+        </div>
+        <div id="paymentActionBox" class="action-stack"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIP Password Modal -->
+  <div id="vipModal" class="modal-bg hidden">
+    <div class="modal-box compact">
+      <div class="modal-top">
+        <h3>输入代理口令</h3>
+        <button class="close-x" data-close="vipModal">×</button>
+      </div>
+      <form id="vipUnlockForm" class="gate-form">
+        <input id="vipPasswordInput" type="password" placeholder="输入 VIP 口令查看底价" autocomplete="off" required />
+        <button type="submit" class="primary-action">解锁</button>
+      </form>
+      <p id="vipErrorMsg" class="err-msg hidden"></p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast-msg hidden"></div>
+
+  <script src="/assets/minimal-core.js"></script>
+</body>
+</html>

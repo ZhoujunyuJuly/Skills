@@ -1,0 +1,6 @@
+.DS_Store
+node_modules/
+sheet-to-webpage/server/data/
+*.log
+*.tar.gz
+*.zip

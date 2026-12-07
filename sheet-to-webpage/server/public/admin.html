@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>商家订阅与发码后台</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; background: #f6f4f5; color: #1f191b; padding: 20px; }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    .sub { color: #6b5d61; font-size: 13px; margin: 0 0 18px; }
+    .card { background: #fff; border: 1px solid #e6dbe0; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input, select { height: 38px; border: 1px solid #d9c5cc; border-radius: 10px; padding: 0 12px; font-size: 13px; }
+    button { height: 38px; border: none; border-radius: 10px; background: #982843; color: #fff; padding: 0 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    button.ghost { background: #fdf2f4; color: #982843; border: 1px solid #dfb8c2; }
+    button.small { height: 30px; padding: 0 10px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #f0e6ea; vertical-align: middle; }
+    th { color: #7a6a6f; font-weight: 600; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pill.ok { background: #e8f8ee; color: #167a3f; }
+    .pill.warn { background: #fdecee; color: #b92440; }
+    code { background: #f4eff1; padding: 2px 6px; border-radius: 6px; font-size: 12px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>选货册 SaaS · 商家发码与订阅后台</h1>
+    <p class="sub">给付费商家生成独立店铺 ID 与 API Token，控制订阅到期日、暂停服务或续费延期。</p>
+
+    <div id="loginCard" class="card">
+      <div class="row">
+        <input id="adminKeyInput" type="password" placeholder="输入管理员密钥（本地默认 admin_2026_local）" style="flex:1;min-width:240px;" />
+        <button id="loginBtn">进入后台</button>
+      </div>
+    </div>
+
+    <div id="mainPanel" class="hidden">
+      <div class="card">
+        <h3 style="margin:0 0 12px;">新增付费商家 / 发放 API Token</h3>
+        <div class="row">
+          <input id="newShopId" placeholder="店铺ID (如 sanli，留空自动随机)" />
+          <input id="newShopName" placeholder="商家名称 (如 桃桃盲盒批发)" style="min-width:200px;" />
+          <select id="newPlan">
+            <option value="pro">专业月付版 (5000款 / 去水印)</option>
+            <option value="free">免费体验版 (限20款 / 带水印)</option>
+          </select>
+          <select id="newDays">
+            <option value="30">开通 30 天（月付）</option>
+            <option value="90">开通 90 天（季付）</option>
+            <option value="365">开通 365 天（年付）</option>
+            <option value="7">体验 7 天</option>
+          </select>
+          <button id="createMerchantBtn">生成专属 Token</button>
+        </div>
+      </div>
+
+      <div class="card" style="overflow-x:auto;">
+        <div class="row" style="justify-content:space-between;">
+          <h3 style="margin:0;">已入驻商家列表</h3>
+          <button id="refreshBtn" class="ghost small">刷新列表</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>店铺 / 链接</th>
+              <th>套餐 & 状态</th>
+              <th>商品数 / 权限</th>
+              <th>近7天数据</th>
+              <th>到期时间</th>
+              <th>API Token（发给商家在 Skill 里用）</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="merchantRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let adminKey = sessionStorage.getItem('ch_admin_key') || '';
+    const $ = (id) => document.getElementById(id);
+
+    async function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {}
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    window.copyToken = async (token, btn) => {
+      const ok = await copyText(token);
+      if (ok) {
+        if (btn) {
+          const old = btn.textContent;
+          btn.textContent = '已复制';
+          setTimeout(() => (btn.textContent = old), 1500);
+        }
+      } else {
+        prompt('请手动复制该 API Token：', token);
+      }
+    };
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        ...opts,
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey, ...(opts.headers || {}) }
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || data.error || '请求失败');
+      return data;
+    }
+
+    async function loadMerchants() {
+      const { merchants } = await api('/api/admin/merchants');
+      $('merchantRows').innerHTML = merchants.map((m) => `
+        <tr>
+          <td>
+            <strong>${m.shopName}</strong><br/>
+            <a href="${m.storefrontUrl}" target="_blank">${m.storefrontUrl}</a>
+          </td>
+          <td>
+            <span class="pill ${m.status === 'active' && !m.expired ? 'ok' : 'warn'}">
+              ${m.status !== 'active' ? '已暂停' : m.expired ? '已到期' : (m.plan === 'pro' ? '专业版' : '体验版')}
+            </span>
+          </td>
+          <td>
+            ${m.itemCount} 款<br/>
+            <small style="color:#777;">${m.hasPassword ? '🔒访问锁' : '公开'} ${m.hasVipLock ? '· VIP底价锁' : ''}</small>
+          </td>
+          <td>
+            PV ${m.stats7d?.pv || 0} / UV ${m.stats7d?.uv || 0}<br/>
+            <small style="color:#167a3f;">复制要货单 ${m.stats7d?.orderCopies || 0} 次</small>
+          </td>
+          <td>${new Date(m.expiresAt).toLocaleDateString()}</td>
+          <td>
+            <code>${m.apiToken}</code>
+            <button class="ghost small" onclick="copyToken('${m.apiToken}', this)">复制</button>
+          </td>
+          <td>
+            <div class="row" style="gap:6px;">
+              <button class="ghost small" onclick="extend('${m.shopId}', 30)">+30天</button>
+              <button class="ghost small" onclick="toggleStatus('${m.shopId}', '${m.status === 'active' ? 'paused' : 'active'}')">
+                ${m.status === 'active' ? '暂停' : '恢复'}
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    window.extend = async (shopId, days) => {
+      await api(`/api/admin/merchants/${shopId}`, { method: 'PATCH', body: JSON.stringify({ extendDays: days }) });
+      await loadMerchants();
+    };
+
+    window.toggleStatus = async (shopId, status) => {
+      await api(`/api/admin/merchants/${shopId}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+      await loadMerchants();
+    };
+
+    $('loginBtn').onclick = async () => {
+      adminKey = $('adminKeyInput').value.trim();
+      try {
+        await loadMerchants();
+        sessionStorage.setItem('ch_admin_key', adminKey);
+        $('loginCard').classList.add('hidden');
+        $('mainPanel').classList.remove('hidden');
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+
+    $('refreshBtn').onclick = loadMerchants;
+
+    $('createMerchantBtn').onclick = async () => {
+      try {
+        const res = await api('/api/admin/merchants', {
+          method: 'POST',
+          body: JSON.stringify({
+            shopId: $('newShopId').value.trim(),
+            shopName: $('newShopName').value.trim(),
+            plan: $('newPlan').value,
+            days: Number($('newDays').value)
+          })
+        });
+        alert(`创建成功！\n链接：${res.storefrontUrl}\nToken：${res.merchant.apiToken}`);
+        $('newShopId').value = '';
+        $('newShopName').value = '';
+        await loadMerchants();
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+
+    if (adminKey) {
+      $('adminKeyInput').value = adminKey;
+      $('loginBtn').click();
+    }
+  </script>
+</body>
+</html>

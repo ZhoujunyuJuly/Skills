@@ -13,9 +13,29 @@ sheet-to-webpage/
 │   ├── catalog-schema.json            # 标准发布 JSON Schema
 │   ├── data-cleaning-guide.md         # 跨行业通用清洗规则与 5 种图片源处理规范
 │   └── frontend-design-guide.md       # 5 套内置高定模板选型、埋点分析与 3 档合规支付指南
-└── scripts/
-    └── parse_and_deploy.py            # 表格清洗、图片提取压缩 WebP、一键部署与埋点查询脚本
+├── scripts/
+│   └── parse_and_deploy.py            # 表格清洗、图片提取压缩 WebP、一键部署与埋点查询脚本
+└── server/                            # 配套零依赖 Node.js 多商家托管后端与全套前端模板
+    ├── server.js                      # 后端主服务（多租户隔离 / API Token 鉴权 / 埋点统计 / 图床）
+    ├── deploy-ubuntu.sh               # Ubuntu 云服务器 80 端口一键 systemd 常驻部署脚本
+    ├── Caddyfile.example              # 绑定域名自动免费 HTTPS 配置模板
+    └── public/                        # 5 套商品展示模板 + /admin 发码后台 + /dashboard 商家数据看板
 ```
+
+## 服务端一键部署（Node.js 20+，零第三方依赖）
+
+```bash
+# 本地启动测试
+node server/server.js
+
+# Ubuntu 服务器一键部署（直接监听 80 端口，开机自启）
+sudo ADMIN_KEY="换一个你自己的强密码" bash server/deploy-ubuntu.sh
+```
+
+启动后自动提供 3 个入口：
+- **商家专属选货页**：`/s/<shopId>`（多商家严格隔离）
+- **商家自助数据看板**：`/dashboard`（商家输入自己的 API Token 查看 PV/UV、点击率、加购率、热门商品 Top 10 与 UTM 渠道链接）
+- **平台主理人发码台**：`/admin`（管理员凭 `ADMIN_KEY` 创建商家、发放月付/年付 Token、续费延期或暂停）
 
 ## 核心能力
 

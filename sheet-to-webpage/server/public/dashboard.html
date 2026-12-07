@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>商家数据看板 · PV / UV / 转化分析</title>
+  <style>
+    :root {
+      --bg: #f5f3ee;
+      --surface: #ffffff;
+      --soft: #faf8f4;
+      --ink: #1a1917;
+      --ink-2: #6b665d;
+      --ink-3: #9e978c;
+      --line: #e5e1d8;
+      --accent: #1a1917;
+      --ok: #1b7f46;
+      --warn: #b93232;
+      --serif: "Songti SC", "STSong", Georgia, serif;
+      --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+    .hidden { display: none !important; }
+
+    /* Login Gate */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 36px 28px;
+      text-align: center;
+    }
+    .kicker { font-family: var(--mono); font-size: 10px; letter-spacing: 2px; color: var(--ink-3); margin-bottom: 8px; }
+    .login-card h1 { margin: 0 0 8px; font-family: var(--serif); font-size: 22px; font-weight: 600; letter-spacing: 0.08em; }
+    .login-card p { margin: 0 0 22px; font-size: 13px; color: var(--ink-2); }
+    .login-form { display: flex; flex-direction: column; gap: 12px; }
+    .login-form input {
+      height: 44px;
+      border: 1px solid #cfc9be;
+      background: var(--soft);
+      padding: 0 14px;
+      font-family: var(--mono);
+      font-size: 13px;
+      outline: none;
+    }
+    .login-form input:focus { border-color: var(--ink); background: #fff; }
+    .btn {
+      height: 42px;
+      border: none;
+      background: var(--ink);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 0 18px;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn.ghost { background: transparent; color: var(--ink); border: 1px solid #cfc9be; height: 34px; font-size: 12px; padding: 0 12px; }
+    .btn.ghost.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .err { color: var(--warn); font-size: 12px; margin-top: 8px; }
+
+    /* Main Dashboard */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(245, 243, 238, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .shop-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .shop-head h2 { margin: 0; font-family: var(--serif); font-size: 19px; font-weight: 600; }
+    .plan-pill { font-size: 11px; padding: 2px 9px; border-radius: 999px; background: #e8f4ec; color: var(--ok); font-weight: 600; }
+    .plan-pill.warn { background: #fbeaea; color: var(--warn); }
+    .top-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 24px 20px 56px; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media (min-width: 780px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    }
+    @media (min-width: 1040px) {
+      .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 16px;
+    }
+    .kpi-label { font-size: 11.5px; color: var(--ink-2); margin-bottom: 6px; }
+    .kpi-val { font-family: var(--serif); font-size: 26px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .kpi-sub { margin-top: 6px; font-size: 11px; color: var(--ink-3); font-family: var(--mono); }
+
+    /* Panels */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 820px) {
+      .two-col { grid-template-columns: 1.15fr 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .two-col .panel { margin-bottom: 0; }
+    .panel-title {
+      margin: 0 0 14px;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .panel-sub { font-size: 11px; color: var(--ink-3); font-weight: 400; }
+
+    /* Funnel */
+    .funnel-list { display: flex; flex-direction: column; gap: 12px; }
+    .funnel-row { display: flex; flex-direction: column; gap: 5px; }
+    .funnel-head { display: flex; justify-content: space-between; font-size: 12.5px; }
+    .funnel-head strong { font-family: var(--mono); }
+    .bar-track { height: 8px; background: var(--bg); overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--ink); transition: width 0.4s ease; }
+
+    /* Daily Bar Chart */
+    .daily-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 150px;
+      padding-top: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .day-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 28px; }
+    .day-bar-wrap { width: 100%; max-width: 28px; height: 108px; display: flex; align-items: flex-end; justify-content: center; background: var(--soft); }
+    .day-bar { width: 100%; background: var(--ink); min-height: 2px; position: relative; }
+    .day-val { font-family: var(--mono); font-size: 10px; color: var(--ink-2); }
+    .day-label { font-family: var(--mono); font-size: 10px; color: var(--ink-3); }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+    th { font-size: 11.5px; color: var(--ink-3); font-weight: 500; }
+    td.num, th.num { text-align: right; font-family: var(--mono); }
+    .empty-note { padding: 28px 0; text-align: center; font-size: 12.5px; color: var(--ink-3); }
+
+    /* UTM Generator */
+    .utm-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .utm-preview {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      word-break: break-all;
+    }
+    .utm-preview span { flex: 1; color: var(--ink-2); }
+    .source-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .source-row { display: flex; justify-content: space-between; font-size: 12.5px; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
+  </style>
+</head>
+<body>
+  <!-- Login View -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="kicker">MERCHANT ANALYTICS</div>
+      <h1>商家选货数据看板</h1>
+      <p>输入你的专属 API Key，实时查看选货页的 PV / UV、商品点击率、加购转化与渠道来源</p>
+      <form id="loginForm" class="login-form">
+        <input id="apiKeyInput" type="password" placeholder="输入你的 API Key（如 sk_...）" autocomplete="off" required />
+        <button type="submit" class="btn">查看我的店铺数据</button>
+      </form>
+      <p id="loginErr" class="err hidden"></p>
+    </div>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div id="dashView" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="shop-head">
+          <h2 id="shopName">加载中…</h2>
+          <span id="planPill" class="plan-pill">专业版</span>
+          <span id="itemCountText" style="font-size:12px;color:var(--ink-3);"></span>
+        </div>
+        <div class="top-controls">
+          <button class="btn ghost active" data-days="7">近 7 天</button>
+          <button class="btn ghost" data-days="14">近 14 天</button>
+          <button class="btn ghost" data-days="30">近 30 天</button>
+          <a id="visitShopLink" class="btn ghost" href="#" target="_blank">打开选货页 ↗</a>
+          <button id="refreshBtn" class="btn ghost">刷新</button>
+          <button id="logoutBtn" class="btn ghost">退出</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- 6 KPI Cards -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">页面浏览量 (PV)</div>
+          <div class="kpi-val" id="kpiPv">0</div>
+          <div class="kpi-sub">总打开次数</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">独立访客 (UV)</div>
+          <div class="kpi-val" id="kpiUv">0</div>
+          <div class="kpi-sub">去重访客人数</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">商品详情点击</div>
+          <div class="kpi-val" id="kpiItemViews">0</div>
+          <div class="kpi-sub">点击率 <span id="kpiCtr">0%</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">加入清单次数</div>
+          <div class="kpi-val" id="kpiCartAdds">0</div>
+          <div class="kpi-sub">加购率 <span id="kpiCartRate">0%</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">复制要货单</div>
+          <div class="kpi-val" id="kpiOrderCopies">0</div>
+          <div class="kpi-sub">访客转化 <span id="kpiOrderRate">0%</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">支付 / 分享点击</div>
+          <div class="kpi-val" id="kpiPayShare">0 / 0</div>
+          <div class="kpi-sub">外链下单 · 转发</div>
+        </div>
+      </section>
+
+      <!-- Funnel + Daily Trend -->
+      <div class="two-col">
+        <section class="panel">
+          <h3 class="panel-title">选货转化漏斗 <span class="panel-sub">PV → 点详情 → 加清单 → 复制要货单</span></h3>
+          <div id="funnelBox" class="funnel-list"></div>
+        </section>
+
+        <section class="panel">
+          <h3 class="panel-title">每日访问趋势 (PV) <span class="panel-sub" id="trendRangeNote">近 7 天</span></h3>
+          <div id="dailyChart" class="daily-chart"></div>
+        </section>
+      </div>
+
+      <!-- Hot Products + Channel Sources / UTM Generator -->
+      <div class="two-col">
+        <section class="panel" style="overflow-x:auto;">
+          <h3 class="panel-title">热门商品点击排行 Top 10 <span class="panel-sub">按加购权重 + 点击排序</span></h3>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>商品名称</th>
+                <th class="num">点击</th>
+                <th class="num">加购</th>
+                <th class="num">加购率</th>
+              </tr>
+            </thead>
+            <tbody id="topItemsBody"></tbody>
+          </table>
+        </section>
+
+        <section class="panel">
+          <h3 class="panel-title">流量渠道分布 (UTM) <span class="panel-sub">识别小红书 / 朋友圈 / 代理群效果</span></h3>
+          <div id="sourceList" class="source-list"></div>
+
+          <h4 style="margin:14px 0 8px;font-size:12.5px;">一键生成渠道追踪链接</h4>
+          <div class="utm-grid">
+            <button class="btn ghost" data-utm="wechat">微信私聊</button>
+            <button class="btn ghost" data-utm="pyq">朋友圈</button>
+            <button class="btn ghost" data-utm="xhs">小红书</button>
+            <button class="btn ghost" data-utm="vip_group">代理群</button>
+            <button class="btn ghost" data-utm="douyin">抖音</button>
+          </div>
+          <div class="utm-preview">
+            <span id="utmUrlText"></span>
+            <button id="copyUtmBtn" class="btn ghost" style="flex-shrink:0;">复制</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let apiKey = sessionStorage.getItem('ch_merchant_key') || '';
+    let currentDays = 7;
+    let baseStoreUrl = '';
+    let currentUtm = 'wechat';
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    async function fetchAnalytics() {
+      const res = await fetch(`/api/analytics?days=${currentDays}`, {
+        headers: { Authorization: `Bearer ${apiKey}` }
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'API Key 无效');
+      return data;
+    }
+
+    function render(d) {
+      baseStoreUrl = d.storefrontUrl || '';
+      $('shopName').textContent = d.shopName || d.shopId;
+      $('visitShopLink').href = baseStoreUrl;
+      $('itemCountText').textContent = `在库 ${d.itemCount} 款`;
+
+      const pill = $('planPill');
+      if (d.expired || d.status !== 'active') {
+        pill.textContent = d.status !== 'active' ? '已暂停' : '已到期';
+        pill.classList.add('warn');
+      } else {
+        pill.textContent = `${d.plan === 'pro' ? '专业版' : '体验版'} · 剩余 ${d.daysLeft} 天`;
+        pill.classList.remove('warn');
+      }
+
+      $('kpiPv').textContent = d.pv;
+      $('kpiUv').textContent = d.uv;
+      $('kpiItemViews').textContent = d.itemViews;
+      $('kpiCtr').textContent = `${d.rates?.itemCtr ?? 0}%`;
+      $('kpiCartAdds').textContent = d.cartAdds;
+      $('kpiCartRate').textContent = `${d.rates?.cartRate ?? 0}%`;
+      $('kpiOrderCopies').textContent = d.orderCopies;
+      $('kpiOrderRate').textContent = `${d.rates?.orderRate ?? 0}%`;
+      $('kpiPayShare').textContent = `${d.payClicks} / ${d.shareClicks}`;
+      $('trendRangeNote').textContent = `近 ${d.windowDays} 天`;
+
+      // Funnel
+      const maxVal = Math.max(1, d.pv, d.itemViews, d.cartAdds, d.orderCopies);
+      const funnelSteps = [
+        ['1. 页面曝光 (PV)', d.pv],
+        ['2. 查看商品详情', d.itemViews],
+        ['3. 加入要货清单', d.cartAdds],
+        ['4. 复制要货单（有效询单）', d.orderCopies]
+      ];
+      $('funnelBox').innerHTML = funnelSteps
+        .map(([label, val]) => {
+          const pct = Math.min(100, Math.round((val / maxVal) * 100));
+          return `
+            <div class="funnel-row">
+              <div class="funnel-head"><span>${label}</span><strong>${val}</strong></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>`;
+        })
+        .join('');
+
+      // Daily chart (build continuous last N days)
+      const dayKeys = [];
+      const showN = Math.min(currentDays, 10);
+      for (let i = showN - 1; i >= 0; i--) {
+        const dt = new Date(Date.now() - i * 86400000);
+        const k = dt.toISOString().slice(0, 10);
+        dayKeys.push(k);
+      }
+      const maxDayPv = Math.max(1, ...dayKeys.map((k) => d.daily?.[k]?.pv || 0));
+      $('dailyChart').innerHTML = dayKeys
+        .map((k) => {
+          const pv = d.daily?.[k]?.pv || 0;
+          const h = Math.max(2, Math.round((pv / maxDayPv) * 100));
+          return `
+            <div class="day-col" title="${k}: PV ${pv}">
+              <span class="day-val">${pv}</span>
+              <div class="day-bar-wrap"><div class="day-bar" style="height:${h}%"></div></div>
+              <span class="day-label">${k.slice(5)}</span>
+            </div>`;
+        })
+        .join('');
+
+      // Top items
+      const tbody = $('topItemsBody');
+      if (!d.topItems || d.topItems.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-note">暂无商品点击记录，发选货页给客户点开试试吧</td></tr>';
+      } else {
+        tbody.innerHTML = d.topItems
+          .map(
+            (it, idx) => `
+          <tr>
+            <td style="font-family:var(--mono);color:var(--ink-3);">${String(idx + 1).padStart(2, '0')}</td>
+            <td><strong>${esc(it.name)}</strong><br/><span style="font-size:11px;color:var(--ink-3);font-family:var(--mono);">${esc(it.itemId)}</span></td>
+            <td class="num">${it.views}</td>
+            <td class="num">${it.adds}</td>
+            <td class="num">${it.addRate === null ? '直接加购' : `${it.addRate}%`}</td>
+          </tr>`
+          )
+          .join('');
+      }
+
+      // Sources
+      const srcEntries = Object.entries(d.sources || {}).sort((a, b) => b[1] - a[1]);
+      const srcNameMap = { direct: '直接打开 / 未标记', wechat: '微信私聊', pyq: '朋友圈', xhs: '小红书', vip_group: '代理群', douyin: '抖音' };
+      if (!srcEntries.length) {
+        $('sourceList').innerHTML = '<div class="empty-note" style="padding:12px 0;">暂无渠道来源数据</div>';
+      } else {
+        const totalSrc = srcEntries.reduce((acc, [, v]) => acc + v, 0) || 1;
+        $('sourceList').innerHTML = srcEntries
+          .map(
+            ([k, v]) => `
+          <div class="source-row">
+            <span>${esc(srcNameMap[k] || k)}</span>
+            <strong style="font-family:var(--mono);">${v} 次 (${Math.round((v / totalSrc) * 100)}%)</strong>
+          </div>`
+          )
+          .join('');
+      }
+
+      updateUtmPreview();
+    }
+
+    function updateUtmPreview() {
+      $('utmUrlText').textContent = baseStoreUrl ? `${baseStoreUrl}?utm_source=${currentUtm}` : '';
+    }
+
+    async function loadDashboard() {
+      const data = await fetchAnalytics();
+      sessionStorage.setItem('ch_merchant_key', apiKey);
+      $('loginView').classList.add('hidden');
+      $('dashView').classList.remove('hidden');
+      render(data);
+    }
+
+    $('loginForm').onsubmit = async (e) => {
+      e.preventDefault();
+      $('loginErr').classList.add('hidden');
+      apiKey = $('apiKeyInput').value.trim();
+      try {
+        await loadDashboard();
+      } catch (err) {
+        $('loginErr').textContent = err.message;
+        $('loginErr').classList.remove('hidden');
+      }
+    };
+
+    document.querySelectorAll('[data-days]').forEach((btn) => {
+      btn.onclick = async () => {
+        document.querySelectorAll('[data-days]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentDays = Number(btn.dataset.days);
+        await loadDashboard();
+      };
+    });
+
+    document.querySelectorAll('[data-utm]').forEach((btn) => {
+      btn.onclick = () => {
+        currentUtm = btn.dataset.utm;
+        updateUtmPreview();
+      };
+    });
+
+    async function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {}
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    $('copyUtmBtn').onclick = async () => {
+      const u = $('utmUrlText').textContent;
+      if (!u) return;
+      const ok = await copyText(u);
+      if (ok) {
+        $('copyUtmBtn').textContent = '已复制';
+        setTimeout(() => ($('copyUtmBtn').textContent = '复制'), 1500);
+      } else {
+        prompt('复制追踪链接：', u);
+      }
+    };
+
+    $('refreshBtn').onclick = loadDashboard;
+    $('logoutBtn').onclick = () => {
+      sessionStorage.removeItem('ch_merchant_key');
+      apiKey = '';
+      $('apiKeyInput').value = '';
+      $('dashView').classList.add('hidden');
+      $('loginView').classList.remove('hidden');
+    };
+
+    if (apiKey) {
+      $('apiKeyInput').value = apiKey;
+      loadDashboard().catch(() => {
+        sessionStorage.removeItem('ch_merchant_key');
+      });
+    }
+  </script>
+</body>
+</html>
